@@ -1,70 +1,45 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Clone, useGLTF } from '@react-three/drei';
 import { simulationEngine } from '../simulation/SimulationEngine';
 
-function WasteMesh({ type }) {
+function WasteModel({ type, index, assets }) {
   if (type === 'bottle') {
+    const useAlt = index % 2 === 1;
+    const obj = useAlt ? assets.cleanerBottle.scene : assets.bleachBottle.scene;
+    const scale = useAlt ? 2.0 : 1.7;
     return (
-      <group rotation={[Math.PI / 2, 0, 0]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.13, 0.14, 0.52, 10]} />
-          <meshStandardMaterial color="#38bdf8" transparent opacity={0.82} roughness={0.15} metalness={0.1} />
-        </mesh>
-        <mesh position={[0, 0.31, 0]}>
-          <cylinderGeometry args={[0.06, 0.12, 0.12, 10]} />
-          <meshStandardMaterial color="#bae6fd" transparent opacity={0.85} roughness={0.15} />
-        </mesh>
-        <mesh position={[0, 0.39, 0]}>
-          <cylinderGeometry args={[0.065, 0.065, 0.07, 10]} />
-          <meshStandardMaterial color="#0284c7" roughness={0.4} />
-        </mesh>
+      <group rotation={[Math.PI / 2, 0, 0.25]} position={[0, 0.03, 0]} scale={scale}>
+        <Clone object={obj} castShadow receiveShadow />
       </group>
     );
   }
+
   if (type === 'can') {
     return (
-      <group rotation={[Math.PI / 2, 0, 0.3]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.11, 0.11, 0.32, 12]} />
-          <meshStandardMaterial color="#ef4444" metalness={0.75} roughness={0.25} />
-        </mesh>
-        <mesh position={[0, 0.165, 0]}>
-          <cylinderGeometry args={[0.1, 0.1, 0.02, 12]} />
-          <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.2} />
-        </mesh>
+      <group rotation={[Math.PI / 2, 0.2, 0.4]} position={[0, 0.02, 0]} scale={2.2}>
+        <Clone object={assets.canRusted.scene} castShadow receiveShadow />
       </group>
     );
   }
+
   if (type === 'bag') {
     return (
-      <group>
-        <mesh castShadow scale={[1.2, 0.45, 1.0]}>
-          <dodecahedronGeometry args={[0.24, 1]} />
-          <meshStandardMaterial color="#f1f5f9" transparent opacity={0.88} roughness={0.65} />
-        </mesh>
-        <mesh position={[0.14, 0.04, 0.08]} scale={[0.7, 0.35, 0.6]}>
-          <dodecahedronGeometry args={[0.18, 0]} />
-          <meshStandardMaterial color="#cbd5e1" transparent opacity={0.85} roughness={0.7} />
-        </mesh>
+      <group position={[0, -0.15, 0]} rotation={[0.1, 0.5, -0.08]} scale={[0.85, 0.52, 0.82]}>
+        <Clone object={assets.trashbag.scene} castShadow receiveShadow />
       </group>
     );
   }
-  // general debris
+
+  // General floating packaging / debris
   return (
-    <group>
-      <mesh castShadow rotation={[0.1, 0.4, 0.08]}>
-        <boxGeometry args={[0.48, 0.12, 0.22]} />
-        <meshStandardMaterial color="#d97706" roughness={0.85} />
-      </mesh>
-      <mesh position={[0.12, 0.05, -0.05]}>
-        <boxGeometry args={[0.22, 0.1, 0.18]} />
-        <meshStandardMaterial color="#fbbf24" roughness={0.7} />
-      </mesh>
+    <group position={[0, 0.01, 0]} rotation={[0.05, 0.6, 0.04]} scale={2.3}>
+      <Clone object={assets.foodCans.scene} castShadow receiveShadow />
     </group>
   );
 }
 
-function SingleWasteItem({ index }) {
+function SingleWasteItem({ index, assets }) {
   const groupRef = useRef();
   const ringRef = useRef();
 
@@ -83,32 +58,30 @@ function SingleWasteItem({ index }) {
 
     if (item.status === 'floating') {
       const waveY =
-        Math.sin(item.x * 0.24 + item.z * 0.16 + t * 1.1) * 0.045 +
-        Math.sin(-item.x * 0.18 + item.z * 0.31 + t * 1.45) * 0.032;
+        Math.sin(item.x * 0.24 + item.z * 0.16 + t * 1.05) * 0.032 +
+        Math.sin(-item.x * 0.18 + item.z * 0.31 + t * 1.38) * 0.024;
       groupRef.current.position.set(
         item.x,
-        -0.01 + waveY + Math.sin(t * 1.9 + index) * 0.018,
+        -0.015 + waveY + Math.sin(t * 1.85 + index) * 0.015,
         item.z
       );
       groupRef.current.rotation.set(
-        Math.sin(t * 1.4 + index) * 0.06,
-        item.rotation + Math.sin(t * 0.4 + index) * 0.08,
-        Math.cos(t * 1.3 + index) * 0.06
+        Math.sin(t * 1.35 + index) * 0.055,
+        item.rotation + Math.sin(t * 0.35 + index) * 0.07,
+        Math.cos(t * 1.25 + index) * 0.055
       );
       if (ringRef.current) {
         ringRef.current.visible = true;
-        const pulse = 0.85 + ((t * 0.45 + index * 0.3) % 1) * 0.45;
+        const pulse = 0.85 + ((t * 0.4 + index * 0.3) % 1) * 0.4;
         ringRef.current.scale.set(pulse, pulse, 1);
       }
     } else if (item.status === 'collecting') {
-      // Animate smooth transfer from water -> front conveyor -> storage bin
+      // Smoothly animate transfer from water -> front conveyor -> storage bin
       const p = item.collectProgress;
       const sinH = Math.sin(robot.heading);
       const cosH = Math.cos(robot.heading);
-      // Local Z: from +1.55 (intake mouth) -> +0.2 (conveyor top) -> -0.55 (storage bin)
-      // Local Y: from 0.05 -> 0.62 (top of conveyor) -> 0.38 (inside bin)
       const localZ = 1.55 - p * 2.1;
-      const localY = p < 0.65 ? 0.06 + (p / 0.65) * 0.58 : 0.64 - ((p - 0.65) / 0.35) * 0.26;
+      const localY = p < 0.65 ? 0.05 + (p / 0.65) * 0.58 : 0.63 - ((p - 0.65) / 0.35) * 0.26;
       const wx = robot.x + sinH * localZ;
       const wz = robot.z + cosH * localZ;
       groupRef.current.position.set(wx, robot.y + localY, wz);
@@ -122,21 +95,32 @@ function SingleWasteItem({ index }) {
 
   return (
     <group ref={groupRef}>
-      <WasteMesh type={item.type} />
-      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
-        <ringGeometry args={[0.26, 0.29, 20]} />
-        <meshBasicMaterial color="#cbd5e1" transparent opacity={0.14} depthWrite={false} />
+      <WasteModel type={item.type} index={index} assets={assets} />
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]}>
+        <ringGeometry args={[0.24, 0.27, 20]} />
+        <meshBasicMaterial color="#cbd5e1" transparent opacity={0.11} depthWrite={false} />
       </mesh>
     </group>
   );
 }
 
 export function WasteObjects() {
+  const bleachBottle = useGLTF('/assets/waste/bottles/bleach_bottle/bleach_bottle_1k.gltf');
+  const cleanerBottle = useGLTF('/assets/waste/bottles/multi_cleaner_bottle/multi_cleaner_bottle_1k.gltf');
+  const canRusted = useGLTF('/assets/waste/cans/can_rusted/can_rusted_1k.gltf');
+  const foodCans = useGLTF('/assets/waste/cans/russian_food_cans_01/russian_food_cans_01_1k.gltf');
+  const trashbag = useGLTF('/assets/waste/plastic-bags/trashbag/trashbag_1k.gltf');
+
+  const assets = useMemo(
+    () => ({ bleachBottle, cleanerBottle, canRusted, foodCans, trashbag }),
+    [bleachBottle, cleanerBottle, canRusted, foodCans, trashbag]
+  );
+
   const count = simulationEngine.state.waste.length;
   return (
     <group>
       {Array.from({ length: count }).map((_, idx) => (
-        <SingleWasteItem key={idx} index={idx} />
+        <SingleWasteItem key={idx} index={idx} assets={assets} />
       ))}
     </group>
   );

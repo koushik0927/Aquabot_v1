@@ -1,6 +1,6 @@
-import React, { Component, useEffect, useMemo, useRef } from 'react';
+import React, { Component, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Line, OrbitControls, Sky } from '@react-three/drei';
+import { Environment, Line, OrbitControls, Sky } from '@react-three/drei';
 import * as THREE from 'three';
 import { CAMERA_MODES } from '../simulation/constants';
 import { simulationEngine } from '../simulation/SimulationEngine';
@@ -162,37 +162,56 @@ export function Scene({ cameraMode, resetNonce, showPlannedPath }) {
       <Canvas
         shadows
         dpr={[1, 2]}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
-        camera={{ position: [-30.8, 4.9, -32.2], fov: 46, near: 0.2, far: 300 }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 0.96,
+        }}
+        camera={{ position: [-30.8, 4.9, -32.2], fov: 46, near: 0.2, far: 350 }}
       >
-        <color attach="background" args={['#9ec5df']} />
-        <fogExp2 attach="fog" args={['#a4c8e0', 0.0055]} />
+        <color attach="background" args={['#9dc3e2']} />
+        <fogExp2 attach="fog" args={['#b4cfe3', 0.0028]} />
 
-        <Sky sunPosition={[55, 65, 45]} turbidity={6} rayleigh={1.4} mieCoefficient={0.005} mieDirectionalG={0.8} />
+        <Sky
+          sunPosition={[60, 52, 45]}
+          turbidity={2.2}
+          rayleigh={0.65}
+          mieCoefficient={0.003}
+          mieDirectionalG={0.82}
+        />
 
-        <ambientLight intensity={0.48} color="#dbeafe" />
-        <hemisphereLight args={['#bae6fd', '#1e3a2f', 0.55]} />
+        <Suspense fallback={null}>
+          <Environment
+            files="/assets/environment/hdri/lakeside_1k.hdr"
+            environmentIntensity={0.75}
+          />
+        </Suspense>
+
+        <ambientLight intensity={0.22} color="#dbeafe" />
+        <hemisphereLight args={['#cde4f7', '#2f452e', 0.35]} />
         <directionalLight
-          position={[45, 55, 35]}
-          intensity={1.7}
-          color="#fffbeb"
+          position={[55, 48, 40]}
+          intensity={1.85}
+          color="#fff9eb"
           castShadow
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-55}
-          shadow-camera-right={55}
-          shadow-camera-top={55}
-          shadow-camera-bottom={-55}
+          shadow-camera-left={-65}
+          shadow-camera-right={65}
+          shadow-camera-top={65}
+          shadow-camera-bottom={-65}
           shadow-camera-near={5}
-          shadow-camera-far={160}
-          shadow-bias={-0.0005}
+          shadow-camera-far={180}
+          shadow-bias={-0.0004}
         />
 
         <SimulationTicker />
         <CameraController cameraMode={cameraMode} resetNonce={resetNonce} />
 
-        <Lake />
+        <Suspense fallback={null}>
+          <Lake />
+          <WasteObjects />
+        </Suspense>
         <Robot />
-        <WasteObjects />
         <PlannedPathOverlay showPlannedPath={showPlannedPath} />
       </Canvas>
     </WebGLErrorBoundary>
